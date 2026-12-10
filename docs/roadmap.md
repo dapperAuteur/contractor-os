@@ -3,7 +3,7 @@ app: work
 name: Work.WitUS
 stage: live
 url: https://work.witus.online
-updated: 2026-11-05
+updated: 2026-12-09
 ---
 
 ## Live now
@@ -23,6 +23,7 @@ updated: 2026-11-05
 - Embeddings moved from Gemini to Mistral `mistral-embed` (1024 dimensions, `embedding_v2` columns): help articles and union documents go in batched, paced requests, so the help sync no longer hits Gemini's 100-a-minute free-tier limit; chats degrade to "nothing found" until rows are re-embedded; /admin/sync gains Re-embed Union Documents; union uploads no longer hang on the last chunk. Needs migration 226 applied by hand and MISTRAL_API_KEY set (2026-11-05)
 - One site-URL helper (`lib/site-url.ts`) with the work.witus.online default and a warning when the configured host is another app's (2026-11-04)
 - Sign out leaves only this app; a second control signs out of WitUS everywhere
+- Feedback copies to the WitUS Inbox keep to the Inbox's rules: every send is shaped first (an auth email the Inbox would refuse is left out, so the copy still arrives) and a refusal or failed send is logged with form type and status only (docs/integrations/witus-inbox-sender.md, 2026-12-09)
 
 ## In progress
 - Separation from CentenarianOS (CentenarianOS plan 55): own repo, own deploy, own sign-in and signed events are done. The database is NOT separate yet: production still reads and writes CentenarianOS's Supabase project (verified 2026-10-30). A second database is attached in Vercel but no code uses it
@@ -39,6 +40,7 @@ updated: 2026-11-05
 - Decide whether City Guides stay (Work.WitUS-only feature; plan 18 lists their tables as cut with Travel, but CentenarianOS does not use them)
 
 ## Blocked on
+- Feedback copies reaching the WitUS Inbox: `INBOX_SOURCE_SLUG` is not set in Vercel, so Production sends none (task 07, checked 2026-12-09)
 - The table move itself (plan 55 Phase 3); until it lands, Work.WitUS and CentenarianOS share one database and its safety rules
 - Run migration 197 for job-document visibility (task 16)
 - Login email templates and SMTP held until the database question is settled (task 18)
