@@ -1,0 +1,19 @@
+blog_events | Anyone can insert events | PERMISSIVE | {public} | INSERT | - | true
+blog_events | Authors can read their post events | PERMISSIVE | {public} | SELECT | ((auth.uid() IS NOT NULL) AND (post_id IN ( SELECT blog_posts.id
+   FROM blog_posts
+  WHERE (blog_posts.user_id = auth.uid())))) | -
+blog_likes | Like counts readable by all | PERMISSIVE | {public} | SELECT | true | -
+blog_likes | Users manage their own likes | PERMISSIVE | {public} | ALL | (auth.uid() = user_id) | -
+blog_saves | Save counts readable by all | PERMISSIVE | {public} | SELECT | true | -
+blog_saves | Users manage their own saves | PERMISSIVE | {public} | ALL | (auth.uid() = user_id) | -
+union_document_chunks | union_chunks_owner | PERMISSIVE | {public} | ALL | (EXISTS ( SELECT 1
+   FROM union_documents
+  WHERE ((union_documents.id = union_document_chunks.document_id) AND (union_documents.user_id = auth.uid())))) | -
+union_document_chunks | union_chunks_shared_read | PERMISSIVE | {public} | SELECT | (EXISTS ( SELECT 1
+   FROM union_documents
+  WHERE ((union_documents.id = union_document_chunks.document_id) AND (union_documents.is_shared = true) AND (union_documents.status = 'ready'::text)))) | -
+union_documents | union_documents_owner | PERMISSIVE | {public} | ALL | (user_id = auth.uid()) | -
+union_documents | union_documents_shared_read | PERMISSIVE | {public} | SELECT | ((is_shared = true) AND (status = 'ready'::text)) | -
+union_rag_submissions | rag_submissions_owner | PERMISSIVE | {public} | ALL | (user_id = auth.uid()) | -
+venue_change_requests | Authenticated users can submit venue change requests | PERMISSIVE | {authenticated} | INSERT | - | (auth.uid() = user_id)
+venue_change_requests | Users can read their own venue change requests | PERMISSIVE | {authenticated} | SELECT | (auth.uid() = user_id) | -

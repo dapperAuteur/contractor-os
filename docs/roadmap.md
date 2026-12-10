@@ -26,6 +26,7 @@ updated: 2026-12-09
 - Feedback copies to the WitUS Inbox keep to the Inbox's rules: every send is shaped first (an auth email the Inbox would refuse is left out, so the copy still arrives) and a refusal or failed send is logged with form type and status only (docs/integrations/witus-inbox-sender.md, 2026-12-09)
 
 ## In progress
+- Close the direct database write paths left from the October security pass (union documents, venue change requests, blog like/save/event counts): SQL 240-242 written and tested on a local copy, waiting for BAM to run it; 242 also covers CentenarianOS (task 33)
 - Separation from CentenarianOS (CentenarianOS plan 55): own repo, own deploy, own sign-in and signed events are done. The database is NOT separate yet: production still reads and writes CentenarianOS's Supabase project (verified 2026-10-30). A second database is attached in Vercel but no code uses it
 - Own Neon database (plan 18): the Drizzle schema, migrations and migrate workflow are built and the schema is on the Neon dev branch (2026-10-30). Next the data access moves to Drizzle module by module, still on Supabase; then data copy, new sign-in, and the cutover
 
