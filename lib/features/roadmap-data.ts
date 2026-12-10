@@ -145,10 +145,11 @@ export const ROADMAP_CATEGORIES: RoadmapCategory[] = [
     slug: 'academy',
     title: 'Tutorials (on Learn.WitUS)',
     icon: 'GraduationCap',
-    description: 'The Academy left Work.WitUS on 2026-09-07. The Work.WitUS tutorials are now the seven-course "Work.WitUS guides" series on Learn.WitUS, the WitUS home for courses.',
+    description: 'The Academy left Work.WitUS on 2026-09-07. The Work.WitUS tutorials are becoming the seven-course "Work.WitUS guides" series on Learn.WitUS, the WitUS home for courses. The courses are not public yet.',
     features: [
       { text: 'Academy (courses, teachers, enrollments) removed from Work.WitUS; /academy links forward to Learn.WitUS', status: 'shipped' },
-      { text: 'Seven Work.WitUS guides on Learn.WitUS (Contractor, CrewOps, Finance, Equipment, Data Hub, Settings and Billing, Blog), linked from Help, the home and lister pages, the dashboard widget and each topic page', status: 'shipped' },
+      // Was 'shipped'; the courses are not public yet, so the links are hidden (LEARN_WITUS_GUIDES_PUBLIC, 2026-12-10).
+      { text: 'Seven Work.WitUS guides on Learn.WitUS (Contractor, CrewOps, Finance, Equipment, Data Hub, Settings and Billing, Blog), linked from Help, the home and lister pages, the dashboard widget and each topic page once they are public', status: 'in-progress' },
     ],
   },
   {

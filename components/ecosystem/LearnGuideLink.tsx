@@ -1,9 +1,10 @@
 // components/ecosystem/LearnGuideLink.tsx
 // A small "Guide on Learn.WitUS" link for a page header: sends the person to the Learn.WitUS course
-// that teaches the page they are on. URLs live in lib/ecosystem/learn-witus.mjs.
+// that teaches the page they are on. URLs live in lib/ecosystem/learn-witus.mjs. Renders nothing
+// while LEARN_WITUS_GUIDES_PUBLIC is false (the courses are not public yet, so the link would 404).
 
 import { GraduationCap } from 'lucide-react';
-import { LEARN_WITUS_GUIDES } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES, LEARN_WITUS_GUIDES_PUBLIC } from '@/lib/ecosystem/learn-witus.mjs';
 
 export type LearnGuideKey = keyof typeof LEARN_WITUS_GUIDES;
 
@@ -23,6 +24,7 @@ export default function LearnGuideLink({
   accent?: keyof typeof ACCENT;
   className?: string;
 }) {
+  if (!LEARN_WITUS_GUIDES_PUBLIC) return null;
   const course = LEARN_WITUS_GUIDES[guide];
   return (
     <a

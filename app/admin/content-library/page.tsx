@@ -21,7 +21,7 @@ import {
   Info,
 } from 'lucide-react';
 import { offlineFetch } from '@/lib/offline/offline-fetch';
-import { WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES_PUBLIC, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
 
 interface ContentItem {
   slug: string;
@@ -99,20 +99,25 @@ export default function ContentLibraryPage() {
           <p className="font-medium">The tutorials are on Learn.WitUS now.</p>
           <p>
             Work.WitUS no longer has an Academy, so importing here is turned off. The guides are the
-            seven-course series &ldquo;Work.WitUS guides&rdquo; on Learn.WitUS, and Work.WitUS help, the
-            home page and the dashboards link to them. This list is kept read-only; nothing has been
+            seven-course series &ldquo;Work.WitUS guides&rdquo; on Learn.WitUS.{' '}
+            {LEARN_WITUS_GUIDES_PUBLIC
+              ? 'Work.WitUS help, the home page and the dashboards link to them.'
+              : 'They are not public on Learn.WitUS yet, so Work.WitUS links none of them (LEARN_WITUS_GUIDES_PUBLIC in lib/ecosystem/learn-witus.mjs; npm run check:learn-guides says when they answer).'}{' '}
+            This list is kept read-only; nothing has been
             deleted. Travel went to RideWitUS, and the getting-started, academy, teaching and coach folders
             were not moved (they describe CentenarianOS or the old Academy).
           </p>
-          <a
-            href={WORK_WITUS_GUIDES_SERIES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 font-medium text-amber-700 hover:underline"
-          >
-            Open the Work.WitUS guides <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          {LEARN_WITUS_GUIDES_PUBLIC && (
+            <a
+              href={WORK_WITUS_GUIDES_SERIES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-amber-700 hover:underline"
+            >
+              Open the Work.WitUS guides <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
         </div>
       </div>
 

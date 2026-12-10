@@ -5,7 +5,7 @@ import {
   ArrowRight, Crown, Play,
 } from 'lucide-react';
 import { LISTER_PRICES, formatPrice } from '@/lib/pricing/prices';
-import { LEARN_WITUS_GUIDES, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES, LEARN_WITUS_GUIDES_PUBLIC, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
 
 export const metadata: Metadata = {
   title: 'CrewOps — Crew Management for Listers & Production Coordinators',
@@ -173,7 +173,9 @@ export default function ListerLandingPage() {
         </div>
       </section>
 
-      {/* Guide link: the CrewOps guide on Learn.WitUS (URLs in lib/ecosystem/learn-witus.mjs) */}
+      {/* Guide link: the CrewOps guide on Learn.WitUS (URLs in lib/ecosystem/learn-witus.mjs),
+          shown once the courses are public */}
+      {LEARN_WITUS_GUIDES_PUBLIC && (
       <section className="border-t border-slate-200 py-12 text-center">
         <p className="text-sm text-slate-500">New to CrewOps?</p>
         <p className="mt-1 text-lg font-semibold text-slate-800">The free Lister & Crew Coordinator Guide is on Learn.WitUS</p>
@@ -199,6 +201,7 @@ export default function ListerLandingPage() {
           </a>
         </div>
       </section>
+      )}
 
       {/* CTA */}
       <section className="border-t border-slate-200 py-16 text-center">

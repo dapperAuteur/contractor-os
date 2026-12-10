@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { organizationSchema } from '@/lib/seo/json-ld';
 import { CONTRACTOR_PRICE_SUMMARY } from '@/lib/pricing/prices';
-import { LEARN_WITUS_GUIDES, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES, LEARN_WITUS_GUIDES_PUBLIC, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
 import SiteFooter from '@/components/ui/SiteFooter';
 
 export const metadata: Metadata = {
@@ -212,7 +212,9 @@ export default function ContractorLandingPage() {
         </div>
       </section>
 
-      {/* Guide link: the Contractor guide on Learn.WitUS (URLs in lib/ecosystem/learn-witus.mjs) */}
+      {/* Guide link: the Contractor guide on Learn.WitUS (URLs in lib/ecosystem/learn-witus.mjs),
+          shown once the courses are public */}
+      {LEARN_WITUS_GUIDES_PUBLIC && (
       <section className="border-t border-slate-200 py-12 text-center">
         <p className="text-sm text-slate-500">New to Work.WitUS?</p>
         <p className="mt-1 text-lg font-semibold text-slate-800">The free Contractor guide is on Learn.WitUS</p>
@@ -238,6 +240,7 @@ export default function ContractorLandingPage() {
           </a>
         </div>
       </section>
+      )}
 
       {/* CTA */}
       <section className="border-t border-slate-200 py-16 text-center">
