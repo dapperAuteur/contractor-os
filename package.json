@@ -15,6 +15,7 @@
     "test:db": "node --test --experimental-strip-types tests/db-url.test.ts tests/session-user.test.ts tests/db-migrations.test.ts",
     "test:copy": "node --test --experimental-strip-types 'tests/copy/*.test.ts'",
     "test:sync": "node --test --experimental-strip-types tests/help-embed-sync.test.ts tests/mistral-embed.test.ts tests/site-url.test.ts",
+    "test:inbox": "node --test --experimental-strip-types tests/inbox-contract.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "db:migrate": "node --experimental-strip-types --env-file=.env.local scripts/db/migrate.mjs",
