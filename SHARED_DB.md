@@ -9,6 +9,18 @@ Both **Work.WitUS** (contractor-os) and **CentenarianOS** (centenarian-os) share
 3. **Copy new migrations to both repos** so schema history stays in sync.
 4. **Run the migration once** from whichever repo you're working in.
 
+## Pending policy and function changes (2026-12-09, task 33; not applied yet)
+
+Written in Work.WitUS, run by hand by BAM (docs/05-operations.md, section 4):
+
+| File | Objects | Used by CentenarianOS? |
+|---|---|---|
+| `240_union_writes_through_api.sql` | policies on `union_documents`, `union_document_chunks`, `union_rag_submissions` | No (no reference in CentOS `origin/main` c0f3df52) |
+| `241_venue_change_requests_insert_check.sql` | the insert policy on `venue_change_requests` | No |
+| `242_blog_rpcs_check_visibility.sql` | `toggle_blog_like`, `toggle_blog_save`, `log_blog_event`; policies on `blog_likes`, `blog_saves`, `blog_events` | **Yes**: CentOS calls the same three functions from the same routes. Every current call keeps working; a like or save on a post the viewer cannot see is refused. Needs BAM's OK for CentOS before it runs |
+
+Copy each file into CentenarianOS's `supabase/migrations/` after it is applied (rule 3).
+
 ## Columns added by Work.WitUS (not used by CentenarianOS)
 
 | Table | Column | Type | Default | Migration | Notes |

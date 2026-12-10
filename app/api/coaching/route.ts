@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { checkCoachingApplication } from '@/lib/coaching/application';
 
 function getServiceClient() {
   return createClient(
@@ -10,28 +11,12 @@ function getServiceClient() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, role, priorities, message } = await req.json();
-
-    if (!name?.trim() || !email?.trim()) {
-      return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 });
+    // Name, email (the WitUS Inbox's email rule), priorities and length caps: lib/coaching/application.ts.
+    const checked = checkCoachingApplication(await req.json());
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.error }, { status: 400 });
     }
-
-    if (name.trim().length > 200 || email.trim().length > 254) {
-      return NextResponse.json({ error: 'Input too long.' }, { status: 400 });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
-    }
-
-    if (!priorities?.length) {
-      return NextResponse.json({ error: 'Please select at least one priority.' }, { status: 400 });
-    }
-
-    if (message && message.trim().length > 5000) {
-      return NextResponse.json({ error: 'Message too long (max 5000 characters).' }, { status: 400 });
-    }
+    const application = checked.application;
 
     const supabase = getServiceClient();
 
@@ -40,7 +25,7 @@ export async function POST(req: NextRequest) {
     const { count } = await supabase
       .from('coaching_applications')
       .select('id', { count: 'exact', head: true })
-      .eq('email', email.trim().toLowerCase())
+      .eq('email', application.email)
       .gte('created_at', yesterday);
 
     if ((count ?? 0) > 0) {
@@ -50,19 +35,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { error } = await supabase.from('coaching_applications').insert({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      role: role?.trim() || null,
-      priorities,
-      message: message?.trim() || null,
-    });
+    const { error } = await supabase.from('coaching_applications').insert(application);
 
     if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('Coaching application error:', err);
+    // The error code only: a Supabase constraint error's `details` can quote the failing row,
+    // email included.
+    console.error('Coaching application error:', { code: (err as { code?: unknown } | null)?.code ?? null });
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

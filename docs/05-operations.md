@@ -124,6 +124,23 @@ SQL, applied to the dev branch, checked against Supabase with `compare-schema.mj
 was then introspected from the dev branch and hand-fixed (its header lists the fixes). The script's
 header lists every deliberate difference from Supabase.
 
+### Policy and function changes on the shared Supabase project (hand-applied)
+
+RLS policies and SQL functions exist only on Supabase (Neon has no browser roles; `db/migrations` keeps
+the Supabase policies as comments). A change to them ships as three files and a user task, and BAM runs
+them in the Supabase SQL editor; Claude never runs them against production:
+
+- `supabase/manual/NNN_<slug>.preview.sql`: read-only (`BEGIN READ ONLY` ... `ROLLBACK`), shows the
+  state before and counts only.
+- `supabase/migrations/NNN_<slug>.sql`: the apply, safe to run twice; then `NOTIFY pgrst, 'reload schema';`.
+- `supabase/manual/NNN_<slug>.rollback.sql`: restores the state the preview showed, exactly.
+
+Rollback files live outside `supabase/migrations/` so no migration tool ever runs one. Before handing
+them over, run `bash supabase/manual/test/run.sh` (a throwaway local Postgres; needs `initdb`): it
+applies, previews and rolls back 240-242 and compares the result with the live catalog of 2026-12-09.
+Pending on 2026-12-09: 240 (union tables), 241 (venue change requests), 242 (blog functions, shared
+with CentenarianOS), task 33.
+
 ## 5. Check Supabase for drift
 
 Supabase keeps changing until the cutover (shared migrations from either repo). Before the Phase 4
