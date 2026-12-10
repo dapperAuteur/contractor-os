@@ -24,7 +24,7 @@
     "db:compare": "node --experimental-strip-types --env-file=.env.local scripts/db/compare-schema.mjs"
   },
   "dependencies": {
-    "@ericblade/quagga2": "^1.8.4",
+    "@ericblade/quagga2": "^1.14.1",
     "@sentry/nextjs": "^10.69.0",
     "@stripe/stripe-js": "^8.7.0",
     "@supabase/ssr": "^0.7.0",
