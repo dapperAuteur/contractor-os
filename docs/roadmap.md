@@ -3,7 +3,7 @@ app: work
 name: Work.WitUS
 stage: live
 url: https://work.witus.online
-updated: 2026-11-05
+updated: 2026-12-09
 ---
 
 ## Live now
@@ -25,6 +25,7 @@ updated: 2026-11-05
 - Sign out leaves only this app; a second control signs out of WitUS everywhere
 
 ## In progress
+- Close the direct database write paths left from the October security pass (union documents, venue change requests, blog like/save/event counts): SQL 240-242 written and tested on a local copy, waiting for BAM to run it; 242 also covers CentenarianOS (task 33)
 - Separation from CentenarianOS (CentenarianOS plan 55): own repo, own deploy, own sign-in and signed events are done. The database is NOT separate yet: production still reads and writes CentenarianOS's Supabase project (verified 2026-10-30). A second database is attached in Vercel but no code uses it
 - Own Neon database (plan 18): the Drizzle schema, migrations and migrate workflow are built and the schema is on the Neon dev branch (2026-10-30). Next the data access moves to Drizzle module by module, still on Supabase; then data copy, new sign-in, and the cutover
 
