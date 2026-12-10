@@ -46,7 +46,12 @@ One bad field and the Inbox answers 400 to the whole submission, so the copy is 
 | --- | --- | --- |
 | `mirrorFeedbackToInbox` (`lib/feedback/inbox-mirror.ts`), from `POST /api/feedback` and a user's reply at `POST /api/feedback/[id]/replies` (admin replies are not mirrored) | `work-bug-report` (priority `high`), `work-feature-request`, `work-feedback` | the Supabase auth email, left out by the shaping if the Inbox would refuse it (`feedback_id` in the payload links the copy back to the user) |
 
-**Tests:** `npm run test:inbox` (`tests/inbox-contract.test.ts`).
+The coaching application endpoint (`POST /api/coaching`) is not an Inbox sender (it saves to
+`coaching_applications`), but it checks the address with the same `isInboxEmail` rule
+(`checkCoachingApplication`, `lib/coaching/application.ts`), so it no longer accepts addresses no mail
+reaches, such as `a@b.c`. A refused address gets a 400 with "Invalid email address."
+
+**Tests:** `npm run test:inbox` (`tests/inbox-contract.test.ts`, `tests/coaching-application.test.ts`).
 
 Background: witus `plans/46-inbox-sender-check-2026-12-09.md` and this repo's
 `plans/19-open-issues-2026-12-09.md` item 1 (both gitignored). Ported from CentenarianOS branch
