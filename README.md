@@ -267,6 +267,11 @@ visitor cannot complete is worse than none. See [`.env.example`](./.env.example)
    registered host of a configured client.
 3. **MFA is enforced on the SSO path, exactly as on the others.** See below.
 
+**A verified email is required.** The callback signs in by email: it finds or creates the Supabase
+account that holds the IdP's `email` claim. It refuses, with `/login?error=witus_email_unverified`
+and a plain message, unless the IdP's `email_verified` claim is `true`, so an unconfirmed address
+cannot open the account that holds it (`lib/auth/witus-claims.ts`, bug 01 of 2026-10-05).
+
 **One deployment, two hosts — and only one of them does SSO.** This Vercel project also serves
 `www.badcba.com`, which is not in the IdP's registry: its origin is not on the probe's CORS
 allowlist, its redirect URI is unregistered, and `post_logout_redirect_uri` from it would 400. So
