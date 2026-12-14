@@ -48,6 +48,34 @@ test('absolute URLs, other schemes and non-strings are refused', () => {
   }
 });
 
+test('dot segments that resolve to a protocol-relative path are refused', () => {
+  // Each resolves on the placeholder origin to the path `//evil.com`; handed back, a browser would
+  // read that as protocol-relative and leave the site.
+  for (const value of [
+    '/.//evil.com',
+    '/..//evil.com',
+    '/%2e//evil.com',
+    '/%2E%2E//evil.com',
+    '/a/..//evil.com',
+    '/./\\evil.com',
+  ]) {
+    assert.equal(safeRedirectPath(value), null, JSON.stringify(value));
+  }
+});
+
+test('every path that passes stays on the site when a browser follows it', () => {
+  for (const value of ['/dashboard', '/a/b/./c', '/dashboard/../admin', '/.//evil.com', '/..//evil.com']) {
+    const out = safeRedirectPath(value);
+    if (out === null) continue;
+    assert.equal(new URL(out, 'https://work.witus.online').host, 'work.witus.online', JSON.stringify(value));
+  }
+});
+
+test('the auth callback takes `next` only through safeRedirectPath', () => {
+  const src = readFileSync(new URL('../app/auth/callback/route.ts', import.meta.url), 'utf8');
+  assert.match(src, /safeRedirectPath\(searchParams\.get\('next'\)\)/);
+});
+
 test('a path that only looks odd but stays on the site comes back resolved, still on the site', () => {
   assert.equal(safeRedirectPath('/dashboard/../admin'), '/admin');
   assert.equal(safeRedirectPath('/a/b/./c'), '/a/b/c');
