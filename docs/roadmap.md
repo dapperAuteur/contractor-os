@@ -3,7 +3,7 @@ app: work
 name: Work.WitUS
 stage: live
 url: https://work.witus.online
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 ## Live now
@@ -13,7 +13,6 @@ updated: 2026-12-09
 - Equipment and depreciation, contacts and crew boards
 - Travel and job mileage live in RideWitUS; the Travel link and each job's Mileage tab explain the move and link out (plan 18 Phase 1)
 - Work.WitUS keeps only its own data: CentenarianOS panels and cross-module reads are gone (plan 18 Phase 1)
-- Tutorials are the seven-course "Work.WitUS guides" series on Learn.WitUS; `/academy`, Help, the home and lister pages, the dashboard widget and each topic page link to it (task 25)
 - Document scanner with AI classification and offline scanning
 - Union hub: membership, dues and documents
 - Sign in with WitUS beside email sign-in with two-factor
@@ -26,6 +25,7 @@ updated: 2026-12-09
 - Feedback copies to the WitUS Inbox keep to the Inbox's rules: every send is shaped first (an auth email the Inbox would refuse is left out, so the copy still arrives) and a refusal or failed send is logged with form type and status only (docs/integrations/witus-inbox-sender.md, 2026-12-09)
 
 ## In progress
+- Feedback copies reaching the WitUS Inbox: `INBOX_SOURCE_SLUG` set in Production on 2026-12-10; confirmed once a test submission shows up in the Inbox (task 34)
 - Close the direct database write paths left from the October security pass (union documents, venue change requests, blog like/save/event counts): SQL 240-242 written and tested on a local copy, waiting for BAM to run it; 242 also covers CentenarianOS (task 33)
 - Separation from CentenarianOS (CentenarianOS plan 55): own repo, own deploy, own sign-in and signed events are done. The database is NOT separate yet: production still reads and writes CentenarianOS's Supabase project (verified 2026-10-30). A second database is attached in Vercel but no code uses it
 - Own Neon database (plan 18): the Drizzle schema, migrations and migrate workflow are built and the schema is on the Neon dev branch (2026-10-30). Next the data access moves to Drizzle module by module, still on Supabase; then data copy, new sign-in, and the cutover
@@ -41,7 +41,7 @@ updated: 2026-12-09
 - Decide whether City Guides stay (Work.WitUS-only feature; plan 18 lists their tables as cut with Travel, but CentenarianOS does not use them)
 
 ## Blocked on
-- Feedback copies reaching the WitUS Inbox: `INBOX_SOURCE_SLUG` is not set in Vercel, so Production sends none (task 07, checked 2026-12-09)
+- Links to the seven-course "Work.WitUS guides" series on Learn.WitUS (task 25): hidden until the courses are public, because the series and course pages answer 404 (checked 2026-12-10). `/academy` goes to the Learn.WitUS home until then; `npm run check:learn-guides` says when to set `LEARN_WITUS_GUIDES_PUBLIC` (plan 19 item 2; witus-learn task 379)
 - The table move itself (plan 55 Phase 3); until it lands, Work.WitUS and CentenarianOS share one database and its safety rules
 - Run migration 197 for job-document visibility (task 16)
 - Login email templates and SMTP held until the database question is settled (task 18)

@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 import { requireAdmin } from '@/lib/auth/require-admin';
-import { WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES_PUBLIC, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
 
 function getDb() {
   return createClient(
@@ -327,8 +327,9 @@ export async function POST() {
 
   return NextResponse.json(
     {
-      error:
-        `Importing into the Work.WitUS Academy is turned off. The tutorials are on Learn.WitUS: ${WORK_WITUS_GUIDES_SERIES_URL}`,
+      error: LEARN_WITUS_GUIDES_PUBLIC
+        ? `Importing into the Work.WitUS Academy is turned off. The tutorials are on Learn.WitUS: ${WORK_WITUS_GUIDES_SERIES_URL}`
+        : 'Importing into the Work.WitUS Academy is turned off. The tutorials are the Work.WitUS guides on Learn.WitUS, which are not public yet.',
     },
     { status: 410 },
   );
