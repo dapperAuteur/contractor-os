@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '@/lib/auth/require-admin';
+import type { KnowledgeStatus } from '@/lib/admin/knowledge-status';
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -20,5 +21,7 @@ export async function GET() {
     .eq('key', 'knowledge_last_synced_at')
     .maybeSingle();
 
-  return NextResponse.json({ lastSyncedAt: data?.value ?? null });
+  // Shape shared with /admin/sync (lib/admin/knowledge-status.ts).
+  const body: KnowledgeStatus = { lastSyncedAt: data?.value ?? null };
+  return NextResponse.json(body);
 }

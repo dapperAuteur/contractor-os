@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { RefreshCw, Database, BookOpen, Users, CheckCircle, XCircle, Loader2, Clock, FileText } from 'lucide-react';
 import { HelpSyncCard } from '@/components/admin/HelpSyncCard';
+import { lastSyncedFromStatus } from '@/lib/admin/knowledge-status';
 
 interface SyncStatus {
   lastSynced: string | null;
@@ -111,7 +112,7 @@ export default function AdminSyncPage() {
     fetch('/api/admin/knowledge/status')
       .then((r) => r.json())
       .then((d) => {
-        setStatus({ lastSynced: d.value ?? d.lastSynced ?? null });
+        setStatus({ lastSynced: lastSyncedFromStatus(d) });
         setStatusLoading(false);
       })
       .catch(() => setStatusLoading(false));
