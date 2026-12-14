@@ -169,15 +169,19 @@ test('online but the network drops (fetch throws): the FormData is queued the sa
   sent.length = 0;
   await clearQueue();
 
-  const res = await offlineFetch('/api/contractor/union/submissions', { method: 'POST', body: unionUploadFormData() });
-  assert.equal(res.status, 202);
-  assert.equal((await readQueue()).length, 1);
-  fetchShouldThrow = false;
-  await clearQueue();
+  try {
+    const res = await offlineFetch('/api/contractor/union/submissions', { method: 'POST', body: unionUploadFormData() });
+    assert.equal(res.status, 202);
+    assert.equal((await readQueue()).length, 1);
+  } finally {
+    fetchShouldThrow = false;
+    await clearQueue();
+  }
 });
 
 test('replay sends a queued FormData as multipart with the file name, type and bytes intact', async () => {
   online = false;
+  fetchShouldThrow = false;
   sent.length = 0;
   await clearQueue();
   await offlineFetch('/api/contractor/scan', { method: 'POST', body: scanFormData() });
@@ -212,6 +216,7 @@ test('replay sends a queued FormData as multipart with the file name, type and b
 
 test('JSON mutations still queue and replay as JSON, unchanged', async () => {
   online = false;
+  fetchShouldThrow = false;
   sent.length = 0;
   await clearQueue();
   const res = await offlineFetch('/api/contractor/jobs/1/notes', {
