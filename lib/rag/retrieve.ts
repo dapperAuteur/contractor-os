@@ -72,6 +72,33 @@ export function matchHelpArticles(
   });
 }
 
+/** Help articles with this role are for the admin account only (lib/help/articles.ts). */
+export const ADMIN_HELP_ROLE = 'admin';
+
+/**
+ * The help chat's search, with what the caller may read decided by the server.
+ *
+ * The chat used to pass on a `role` from the request body, and a missing or chosen role let any
+ * signed-in user read the admin articles (plans/bugs/01-authorization-gaps-2026-10-05.md, "Help
+ * chat"). Now the route works out `isAdmin` from the session and nothing in the body matters.
+ * Admins search every article. Everyone else searches every article except the admin ones, which is
+ * what they saw before minus the admin rows: match_help_articles_v2 can only narrow to one role plus
+ * 'all', so this asks for twice as many rows and drops the admin ones.
+ */
+export async function matchVisibleHelpArticles(
+  rpc: Rpc,
+  vector: number[],
+  opts: { app: string; isAdmin: boolean; count?: number },
+): Promise<Retrieved<HelpMatch>> {
+  const count = opts.count ?? 5;
+  if (opts.isAdmin) return matchHelpArticles(rpc, vector, { app: opts.app, role: null, count });
+  const found = await matchHelpArticles(rpc, vector, { app: opts.app, role: null, count: count * 2 });
+  return {
+    ...found,
+    matches: found.matches.filter((m) => m.role !== ADMIN_HELP_ROLE).slice(0, count),
+  };
+}
+
 export function matchUnionChunks(
   rpc: Rpc,
   vector: number[],
