@@ -5,12 +5,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { safeRedirectPath } from '@/lib/auth/safe-redirect';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get('code');
-  // Default to /dashboard — middleware rewrites to correct subdomain path
-  const next = searchParams.get('next') ?? '/dashboard';
+  // Default to /dashboard (middleware rewrites to the right subdomain path). Same-site paths only:
+  // `next=//evil.com` or `next=https://evil.com` would otherwise send a just-signed-in user away.
+  const next = safeRedirectPath(searchParams.get('next')) ?? '/dashboard';
 
   const type = searchParams.get('type');
 

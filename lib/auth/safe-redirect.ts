@@ -9,6 +9,11 @@
 // on that origin. What comes back is the resolved path, so the string the browser navigates to is the
 // one that was checked. (plans/bugs/01-authorization-gaps-2026-10-05.md, "Demo login".)
 //
+// WHY THE RESOLVED PATH IS CHECKED AGAIN. Resolving removes dot segments: `/.//evil.com`,
+// `/..//evil.com` and `/%2e//evil.com` all resolve on the placeholder origin to the path
+// `//evil.com`. That path is the string handed back, and a browser reads it as protocol-relative and
+// leaves for evil.com. So a resolved path that starts with two slashes is refused too.
+//
 // Pure: no Next imports, so the node test runner can load it.
 
 const PLACEHOLDER_ORIGIN = 'https://same-origin.invalid';
@@ -23,5 +28,7 @@ export function safeRedirectPath(value: unknown): string | null {
     return null;
   }
   if (url.origin !== PLACEHOLDER_ORIGIN) return null;
+  // `/.//evil.com` resolves to the path `//evil.com`, which would leave the site once handed back.
+  if (url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
