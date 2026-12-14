@@ -43,6 +43,11 @@ import {
   MFA_PENDING_WITH_SSO_MARKER,
 } from '../lib/auth/route-guard.ts';
 import { mfaVerificationPending, needsMfaVerification } from '../lib/mfa/helpers.ts';
+import {
+  WITUS_EMAIL_UNVERIFIED_ERROR,
+  WITUS_EMAIL_UNVERIFIED_MESSAGE,
+  witusEmailVerified,
+} from '../lib/auth/witus-claims.ts';
 
 const APP_ORIGIN = 'https://work.witus.online';
 const OTHER_HOST = 'https://www.badcba.com';
@@ -437,4 +442,37 @@ test('the existing auth routing is preserved', () => {
   assert.deepEqual(authRouteVerdict({ pathname: '/dashboard/blog', ...admin }), {
     action: 'allow',
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The callback signs in BY EMAIL, so it needs the IdP to have verified that email (bug 01,
+// 2026-10-05: "links accounts by the IdP email without checking email_verified").
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('only email_verified === true lets the callback sign in by email', () => {
+  assert.equal(witusEmailVerified({ email_verified: true }), true);
+  for (const value of [false, undefined, null, 'true', 1, 'yes', {}]) {
+    assert.equal(witusEmailVerified({ email_verified: value }), false, JSON.stringify(value));
+  }
+  assert.equal(witusEmailVerified({}), false, 'a missing claim is not verified');
+  assert.equal(witusEmailVerified(null), false);
+  assert.equal(witusEmailVerified(undefined), false);
+});
+
+test('the callback refuses an unverified email before it creates, finds or signs in any account', () => {
+  const src = readFileSync(new URL('../app/api/auth/witus/callback/route.ts', import.meta.url), 'utf8');
+  const gate = src.indexOf('if (!witusEmailVerified(claims)) return fail(WITUS_EMAIL_UNVERIFIED_ERROR);');
+  assert.ok(gate > 0, 'the callback checks email_verified');
+  for (const step of ['admin.auth.admin.createUser(', 'admin.auth.admin.generateLink(', 'supabase.auth.verifyOtp(', ".from('witus_identities')"]) {
+    const at = src.indexOf(step);
+    assert.ok(at > 0, `${step} is still in the callback`);
+    assert.ok(gate < at, `the email_verified check comes before ${step}`);
+  }
+});
+
+test('/login explains the unverified-email refusal in plain words', () => {
+  assert.equal(WITUS_EMAIL_UNVERIFIED_ERROR.startsWith('witus_'), true, "it rides the page's witus_ error branch");
+  const src = readFileSync(new URL('../app/login/page.tsx', import.meta.url), 'utf8');
+  assert.match(src, /ssoError === WITUS_EMAIL_UNVERIFIED_ERROR\s*\?\s*WITUS_EMAIL_UNVERIFIED_MESSAGE/);
+  assert.doesNotMatch(WITUS_EMAIL_UNVERIFIED_MESSAGE, /witus_/, 'no internal code in the copy');
 });

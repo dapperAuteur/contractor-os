@@ -3,7 +3,9 @@
 //   1. verify state, exchange the code (+ PKCE verifier) for tokens,
 //   2. read the user's claims from the IdP userinfo endpoint (server-to-server, so there is no
 //      client-side JWT to verify and no jose dependency),
-//   3. find-or-create the Supabase user by email (service role),
+//   3. find-or-create the Supabase user by email (service role), ONLY when the IdP says the email
+//      is verified (`email_verified === true`): the session below goes to whichever account holds
+//      that address, so an unverified one would let a stranger into it (lib/auth/witus-claims.ts),
 //   4. mint a Supabase session for them, and link witus_sub -> user_id,
 //   5. SEND THEM THROUGH THE SAME MFA GATE A PASSWORD LOGIN HITS.
 //
@@ -31,6 +33,7 @@ import { WITUS_CALLBACK_PATH, withAttemptMarker } from '@/lib/auth/witus-sso';
 import { postWitusSignInPath } from '@/lib/auth/route-guard';
 import { mfaVerificationPending } from '@/lib/mfa/helpers';
 import { getConfiguredSiteUrl } from '@/lib/site-url';
+import { WITUS_EMAIL_UNVERIFIED_ERROR, witusEmailVerified } from '@/lib/auth/witus-claims';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -97,10 +100,13 @@ export async function GET(request: NextRequest) {
     cache: 'no-store',
   });
   if (!userinfoRes.ok) return fail('witus_userinfo');
-  const claims = (await userinfoRes.json()) as { sub?: string; email?: string };
+  const claims = (await userinfoRes.json()) as { sub?: string; email?: string; email_verified?: unknown };
   const sub = claims.sub;
   const email = claims.email;
   if (!sub || !email) return fail('witus_claims');
+  // Every step below signs in BY EMAIL (an existing account with this address, or a new one marked
+  // confirmed). Refuse before any of them unless the IdP verified the address.
+  if (!witusEmailVerified(claims)) return fail(WITUS_EMAIL_UNVERIFIED_ERROR);
 
   // 3. Find-or-create the Supabase user by email (service role bypasses RLS).
   const admin = createAdminClient(

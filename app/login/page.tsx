@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { HardHat } from 'lucide-react';
 import MfaVerifyStep from '@/components/login/MfaVerifyStep';
 import WitusSsoButton from '@/components/login/WitusSsoButton';
+import { WITUS_EMAIL_UNVERIFIED_ERROR, WITUS_EMAIL_UNVERIFIED_MESSAGE } from '@/lib/auth/witus-claims';
 import { getAalAndFactors, needsMfaVerification } from '@/lib/mfa/helpers';
 import { capture } from '@/lib/analytics/capture';
 import { EVENTS } from '@/lib/analytics/events';
@@ -64,7 +65,9 @@ function LoginContent() {
   const ssoErrorMessage = ssoError?.startsWith('witus_')
     ? ssoError === 'witus_not_configured'
       ? 'Sign in with WitUS is not available right now. Use your email and password below.'
-      : 'We could not finish signing you in with WitUS. Try again, or use your email and password below.'
+      : ssoError === WITUS_EMAIL_UNVERIFIED_ERROR
+        ? WITUS_EMAIL_UNVERIFIED_MESSAGE
+        : 'We could not finish signing you in with WitUS. Try again, or use your email and password below.'
     : null;
 
   const dashboardRedirect = '/dashboard/contractor';
