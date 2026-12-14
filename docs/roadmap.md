@@ -3,7 +3,7 @@ app: work
 name: Work.WitUS
 stage: live
 url: https://work.witus.online
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 ## Live now
@@ -13,7 +13,7 @@ updated: 2026-12-10
 - Equipment and depreciation, contacts and crew boards
 - Travel and job mileage live in RideWitUS; the Travel link and each job's Mileage tab explain the move and link out (plan 18 Phase 1)
 - Work.WitUS keeps only its own data: CentenarianOS panels and cross-module reads are gone (plan 18 Phase 1)
-- Document scanner with AI classification and offline scanning
+- Document scanner with AI classification. Scanning needs a connection: offline, the scanner says so instead of losing the photos with "Scan failed"; union document uploads made offline are saved on the device and sent when the connection returns (bug 2026-12-03, fixed 2026-12-14)
 - Union hub: membership, dues and documents
 - Sign in with WitUS beside email sign-in with two-factor
 - Email sent through Mailgun under the Work.WitUS name

@@ -14,7 +14,7 @@ Work.WitUS keeps only its own data. CentenarianOS modules (planner, health metri
 | **Travel (moved)** | Trips, vehicles, fuel, maintenance and job mileage live in [RideWitUS](https://ride.witus.online/app); the Travel link and each job's Mileage tab explain this and link out (plan 18 Phase 1) |
 | **Equipment & Assets** | Equipment CRUD, valuation history, depreciation tracking, transaction linking, activity links (transactions, invoices, equipment) |
 | **Contacts & Crew** | Contact directory, multiple phones/emails, job role tracking, contact sharing, contractor/job boards, lister mode |
-| **Document Scanner** | Gemini Vision OCR, auto-classification, AI job estimates, offline scanning with IndexedDB |
+| **Document Scanner** | Gemini Vision OCR, auto-classification, AI job estimates; scanning needs a connection, and offline the scanner says so instead of failing |
 | **Tutorials (on Learn.WitUS)** | The Academy left on 2026-09-07; the Work.WitUS tutorials are seven free courses in the "Work.WitUS guides" series on Learn.WitUS. The courses are not public yet, so every guide link is hidden behind `LEARN_WITUS_GUIDES_PUBLIC` in `lib/ecosystem/learn-witus.mjs` and `/academy` goes to the Learn.WitUS home. When `npm run check:learn-guides` shows all eight URLs answering 200, set the flag to `true`: Help, the home and lister pages, the dashboard widget and each topic page then link to their guide and `/academy` to the series. The admin content library is read-only |
 | **Union Hub** | Membership tracking, dues, document storage, contract RAG, union chat |
 | **Blog & Community** | Rich text editor, scheduled publishing, share bars with tracked short links, author profiles |

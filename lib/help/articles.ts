@@ -275,7 +275,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'all',
     title: 'How does offline mode work for contractor and lister pages?',
-    content: `Contractor (Work.WitUS) and Lister (CrewOps) pages work offline. When you load any page while connected, data is automatically cached in your browser's IndexedDB. If you lose connectivity, cached data is displayed so you can still browse your jobs, roster, assignments, messages, and other content. Changes you make while offline (creating, editing, deleting) are queued and automatically replayed when your connection returns. Text-based pages are also available offline once loaded. The offline system uses the offlineFetch wrapper around standard fetch calls.`,
+    content: `Contractor (Work.WitUS) and Lister (CrewOps) pages work offline. When you load any page while connected, data is automatically cached in your browser's IndexedDB. If you lose connectivity, cached data is displayed so you can still browse your jobs, roster, assignments, messages, and other content. Changes you make while offline (creating, editing, deleting) are queued and automatically replayed when your connection returns, and so are union document uploads. The document scanner is the exception: scanning needs a connection, and offline it tells you to scan when you're back online. Text-based pages are also available offline once loaded. The offline system uses the offlineFetch wrapper around standard fetch calls.`,
   },
 
   // ─── SAVED CONTACTS ───────────────────────────────────────────────────────
@@ -342,7 +342,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'contractor',
     title: 'How to use the Document Scanner',
-    content: `Go to /dashboard/scan to scan pay stubs, call sheets, receipts, and other documents. Tap the camera icon to take a photo or upload an image/PDF. The scanner uses Gemini Vision AI to extract text and structured data from the document. Scanned data can be imported directly into jobs, invoices, or expenses. You can scan multi-page PDFs and multi-file batches. Scanned documents are stored in your job's document tab.`,
+    content: `Go to /dashboard/scan to scan pay stubs, call sheets, receipts, and other documents. Tap the camera icon to take a photo or upload an image/PDF. The scanner uses Gemini Vision AI to extract text and structured data from the document. Scanned data can be imported directly into jobs, invoices, or expenses. You can scan multi-page PDFs and multi-file batches. Scanned documents are stored in your job's document tab. Scanning needs an internet connection; offline, the scanner says so and your photos stay on your device.`,
   },
   {
     role: 'contractor',

@@ -12,6 +12,46 @@ export interface SyncQueueItem {
   error?: string;
 }
 
+/** A FormData as the queue stores it: IndexedDB can hold Blobs and strings, not a FormData. */
+export interface QueuedFormData {
+  __kind: 'formdata';
+  entries: Array<[string, string | { name: string; type: string; blob: Blob }]>;
+}
+
+/** Turn a FormData into something IndexedDB can store. */
+export function queuedFormData(fd: FormData): QueuedFormData {
+  const entries: QueuedFormData['entries'] = [];
+  fd.forEach((value, key) => {
+    entries.push([
+      key,
+      typeof value === 'string' ? value : { name: value.name, type: value.type, blob: value },
+    ]);
+  });
+  return { __kind: 'formdata', entries };
+}
+
+function isQueuedFormData(body: unknown): body is QueuedFormData {
+  return Boolean(body && typeof body === 'object' && (body as QueuedFormData).__kind === 'formdata');
+}
+
+/** The fetch options a queued item replays with: multipart for a stored FormData, else JSON. */
+export function replayInit(item: Pick<SyncQueueItem, 'method' | 'body'>): RequestInit {
+  if (isQueuedFormData(item.body)) {
+    const fd = new FormData();
+    for (const [key, value] of item.body.entries) {
+      if (typeof value === 'string') fd.append(key, value);
+      else fd.append(key, new File([value.blob], value.name, { type: value.type }));
+    }
+    // No Content-Type: the browser sets multipart/form-data with its boundary.
+    return { method: item.method, body: fd };
+  }
+  return {
+    method: item.method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item.body),
+  };
+}
+
 export interface SyncStatus {
   pending: number;
   failed: number;
@@ -161,11 +201,7 @@ export class OfflineSyncManager {
 
       for (const item of queue) {
         try {
-          const res = await fetch(item.url, {
-            method: item.method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(item.body),
-          });
+          const res = await fetch(item.url, replayInit(item));
 
           if (!res.ok) {
             throw new Error(`${res.status} ${res.statusText}`);
