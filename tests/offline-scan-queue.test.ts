@@ -10,11 +10,17 @@
 // clones values with structuredClone the way a browser's IndexedDB does. No network, no
 // Supabase, no OCR: fetch is a local recorder.
 //
-// Finding (2026-12-03): offline scanning is broken. See
-// plans/bugs/2026-12-03-offline-scan-queue-formdata.md. The "current behavior" tests pin
-// what happens today and pass; the "desired behavior" test is marked `todo` so it runs and
-// reports its failure without failing the suite. When the bug is fixed, flip the todo test
-// to a normal test and replace the "current behavior" tests.
+// Finding (2026-12-03): offline scanning was broken. See
+// plans/bugs/2026-12-03-offline-scan-queue-formdata.md. A FormData could not enter the
+// IndexedDB queue (DataCloneError), so an offline scan or union upload rejected and its files
+// were lost; replay sent everything as JSON.
+//
+// Fix (2026-12-14), the bug file's Part A plus Part B option 1:
+//   - the queue stores a FormData as its entries (files kept as Blobs with name and type) and
+//     replays it as multipart, so union uploads made offline are sent when the connection returns;
+//   - ScanButton does not use the queue at all: offline, it says scanning needs a connection,
+//     because a scan's result has to come back to a person and a background replay discards it;
+//   - the union page's three upload handlers reset their spinners in `finally`.
 
 import 'fake-indexeddb/auto';
 import { test, mock } from 'node:test';
@@ -123,113 +129,141 @@ function clearQueue(): Promise<void> {
   });
 }
 
-// ── Current behavior (these pass today and document the bug) ───────────────
+// ── The queue carries FormData (Part A) ────────────────────────────────────
 
-test('current: offline, a scan POST rejects with DataCloneError and nothing is queued', async () => {
+/** What the union page builds for an upload (app/dashboard/contractor/union/page.tsx). */
+function unionUploadFormData(): FormData {
+  const fd = new FormData();
+  fd.append('file', new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 9, 8, 7])], 'iatse-600.pdf', { type: 'application/pdf' }));
+  fd.append('name', 'IATSE 600 agreement');
+  fd.append('doc_type', 'contract');
+  fd.append('is_shared', 'false');
+  return fd;
+}
+
+test('offline, a FormData POST is queued with its file and answers 202 queued', async () => {
   online = false;
   fetchShouldThrow = false;
   sent.length = 0;
   await clearQueue();
 
-  await assert.rejects(
-    offlineFetch('/api/contractor/scan', { method: 'POST', body: scanFormData() }),
-    (err: unknown) => {
-      assert.equal((err as Error).name, 'DataCloneError');
-      return true;
-    },
-    'IndexedDB cannot store a FormData, so queueMutation throws',
-  );
+  const res = await offlineFetch('/api/contractor/union/documents', { method: 'POST', body: unionUploadFormData() });
+  assert.equal(res.status, 202);
+  assert.equal(res.headers.get('X-Offline-Queued'), 'true');
 
-  assert.deepEqual(await readQueue(), [], 'the scan is not in the queue: the files are gone');
+  const queued = await readQueue();
+  assert.equal(queued.length, 1, 'the upload is in the queue, not lost');
+  const body = queued[0].body as { __kind: string; entries: Array<[string, unknown]> };
+  assert.equal(body.__kind, 'formdata');
+  const file = body.entries.find(([k]) => k === 'file')?.[1] as { name: string; type: string; blob: Blob };
+  assert.equal(file.name, 'iatse-600.pdf');
+  assert.equal(file.type, 'application/pdf');
+  assert.ok(file.blob instanceof Blob, 'IndexedDB keeps the bytes as a Blob');
   assert.equal(sent.length, 0, 'nothing reached the network');
+  await clearQueue();
 });
 
-test('current: online but the network drops (fetch throws) takes the same path and loses the scan', async () => {
+test('online but the network drops (fetch throws): the FormData is queued the same way', async () => {
   online = true;
   fetchShouldThrow = true;
   sent.length = 0;
   await clearQueue();
 
-  await assert.rejects(
-    offlineFetch('/api/contractor/scan', { method: 'POST', body: scanFormData() }),
-    { name: 'DataCloneError' },
-  );
-  assert.deepEqual(await readQueue(), []);
-  fetchShouldThrow = false;
-});
-
-test('current: ScanButton turns that rejection into a generic "Scan failed" and never shows a queued state', () => {
-  const src = readFileSync(new URL('../components/scan/ScanButton.tsx', import.meta.url), 'utf8');
-  // It sends FormData through the offline wrapper...
-  assert.match(src, /offlineFetch\('\/api\/contractor\/scan',\s*\{\s*method: 'POST',\s*body: fd,/);
-  // ...any throw lands in the catch with a generic message...
-  assert.match(src, /catch \{\s*onError\?\.\('Scan failed — please try again'\);/);
-  // ...and it has no branch for a queued (202 / X-Offline-Queued) response.
-  assert.doesNotMatch(src, /queued|X-Offline-Queued|status === 202/);
-  // It reads classification unconditionally on any 2xx.
-  assert.match(src, /documentType: json\.classification\.document_type/);
-});
-
-test('current: even a successful queue would answer ScanButton with { queued: true }, which has no classification', async () => {
-  // A JSON mutation is what offlineFetch can queue; its 202 is what ScanButton would get.
-  online = false;
-  await clearQueue();
-  const res = await offlineFetch('/api/contractor/scan', {
-    method: 'POST',
-    body: JSON.stringify({ document_type: 'pay_stub' }),
-  });
+  const res = await offlineFetch('/api/contractor/union/submissions', { method: 'POST', body: unionUploadFormData() });
   assert.equal(res.status, 202);
-  assert.equal(res.ok, true, 'res.ok is true, so ScanButton skips its error branch');
-  assert.equal(res.headers.get('X-Offline-Queued'), 'true');
-  const json = await res.json();
-  assert.deepEqual(json, { queued: true });
-  // ScanButton line 66 does json.classification.document_type:
-  assert.throws(() => (json as unknown as { classification: { document_type: string } }).classification.document_type, TypeError);
+  assert.equal((await readQueue()).length, 1);
+  fetchShouldThrow = false;
   await clearQueue();
 });
 
-test('current: replay always sends JSON, so a stored file would arrive as {}', async () => {
-  // Store a file the only way IndexedDB allows (a Blob inside a plain object), then replay.
+test('replay sends a queued FormData as multipart with the file name, type and bytes intact', async () => {
   online = false;
   sent.length = 0;
   await clearQueue();
-  const file = new File([new Uint8Array([1, 2, 3])], 'paystub.jpg', { type: 'image/jpeg' });
-  await manager.queueMutation('/api/contractor/scan', 'POST', { files: [file], document_type: 'pay_stub' });
-  const queued = await readQueue();
-  assert.equal(queued.length, 1);
-  assert.ok((queued[0].body as { files: Blob[] }).files[0] instanceof Blob, 'IndexedDB keeps a Blob');
+  await offlineFetch('/api/contractor/scan', { method: 'POST', body: scanFormData() });
+  assert.equal((await readQueue()).length, 1, 'queued');
+
+  // Capture what replay sends, then let the recorder answer as before.
+  let replayed: FormData | null = null;
+  const recorder = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.body instanceof FormData) replayed = init.body;
+    return recorder(input, init);
+  }) as typeof fetch;
+  try {
+    online = true;
+    await manager.processSyncQueue();
+  } finally {
+    globalThis.fetch = recorder;
+  }
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].bodyKind, 'FormData', 'replay sends the files as multipart');
+  assert.equal(sent[0].contentType, null, 'no JSON Content-Type; the browser sets the multipart boundary');
+  assert.ok(replayed);
+  const fd = replayed as FormData;
+  const file = fd.get('files') as File;
+  assert.equal(file.name, 'paystub.jpg');
+  assert.equal(file.type, 'image/jpeg');
+  assert.deepEqual([...new Uint8Array(await file.arrayBuffer())], [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  assert.equal(fd.get('document_type'), 'pay_stub');
+  assert.deepEqual(await readQueue(), [], 'a sent item leaves the queue');
+});
+
+test('JSON mutations still queue and replay as JSON, unchanged', async () => {
+  online = false;
+  sent.length = 0;
+  await clearQueue();
+  const res = await offlineFetch('/api/contractor/jobs/1/notes', {
+    method: 'POST',
+    body: JSON.stringify({ body: 'call time 6am' }),
+  });
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { queued: true });
 
   online = true;
   await manager.processSyncQueue();
-
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].contentType, 'application/json', 'replay forces Content-Type: application/json');
-  assert.equal(sent[0].bodyKind, 'string');
-  assert.equal(sent[0].bodyText, '{"files":[{}],"document_type":"pay_stub"}', 'JSON.stringify drops the file bytes');
+  assert.equal(sent[0].contentType, 'application/json');
+  assert.equal(sent[0].bodyText, '{"body":"call time 6am"}');
   await clearQueue();
 });
 
-// ── Desired behavior (fails today; todo so the suite stays green) ──────────
+test('a body the queue cannot replay is refused loudly, not stored as garbage', async () => {
+  online = false;
+  await clearQueue();
+  await assert.rejects(
+    offlineFetch('/api/contractor/union/documents', { method: 'POST', body: new Blob([new Uint8Array([1])]) }),
+    /cannot queue this request body/,
+  );
+  assert.deepEqual(await readQueue(), []);
+});
 
-test(
-  'desired: offline scan is queued with its file and replays as multipart/form-data',
-  { todo: 'broken: plans/bugs/2026-12-03-offline-scan-queue-formdata.md' },
-  async () => {
-    online = false;
-    sent.length = 0;
-    await clearQueue();
+// ── Scanning needs a connection (Part B option 1) and the union spinners reset ──
 
-    const res = await offlineFetch('/api/contractor/scan', { method: 'POST', body: scanFormData() });
-    assert.equal(res.status, 202);
-    assert.equal((await readQueue()).length, 1, 'the scan is queued');
+test('ScanButton does not queue: offline it says scanning needs a connection', () => {
+  const src = readFileSync(new URL('../components/scan/ScanButton.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /offlineFetch/, 'the scan never goes through the offline queue');
+  assert.match(src, /if \(!navigator\.onLine\) \{\s*onError\?\.\(SCAN_NEEDS_CONNECTION\);/);
+  assert.match(src, /Scanning needs a connection/);
+  // A dropped connection mid-request gets the same message, not "Scan failed".
+  assert.match(src, /await fetch\('\/api\/contractor\/scan', \{ method: 'POST', body: fd \}\);\s*\} catch \{[^}]*onError\?\.\(SCAN_NEEDS_CONNECTION\);/);
+  // A 2xx without a scan result is not read as one.
+  assert.match(src, /if \(!json\?\.classification \|\| !json\?\.extraction\) throw/);
+});
 
-    online = true;
-    await manager.processSyncQueue();
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].bodyKind, 'FormData', 'replay sends the files as multipart');
-    assert.notEqual(sent[0].contentType, 'application/json');
-  },
-);
+test('the union page resets every upload spinner in finally and says when a file was saved offline', () => {
+  const src = readFileSync(new URL('../app/dashboard/contractor/union/page.tsx', import.meta.url), 'utf8');
+  for (const setter of ['setUploading(false)', 'setReplacing(false)', 'setSubmitting(false)']) {
+    assert.match(
+      src,
+      new RegExp(`finally \\{\\s*${setter.replace(/[()]/g, '\\$&')};`),
+      `${setter} runs in a finally block`,
+    );
+  }
+  assert.match(src, /res\.headers\.get\('X-Offline-Queued'\) === 'true'/);
+  assert.match(src, /will upload when you're back online/);
+});
 
 test.after(() => {
   mock.timers.reset();

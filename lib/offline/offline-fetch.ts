@@ -2,7 +2,7 @@
 // Drop-in offline-aware replacement for fetch().
 // GET requests are cached in IndexedDB; mutations are queued when offline.
 
-import { OfflineSyncManager } from './sync-manager';
+import { OfflineSyncManager, queuedFormData } from './sync-manager';
 
 /**
  * Offline-aware fetch wrapper.
@@ -65,12 +65,21 @@ export async function offlineFetch(
 
   // Offline or network error: queue mutation
   let body: unknown = null;
-  if (init?.body) {
+  if (init?.body instanceof FormData) {
+    // IndexedDB cannot store a FormData (DataCloneError), so a file upload was lost offline and the
+    // caller's promise rejected (plans/bugs/2026-12-03-offline-scan-queue-formdata.md). Store its
+    // entries instead; a File is a Blob, which IndexedDB keeps. Name and type are kept explicitly
+    // because a stored File can come back as a nameless Blob. sync-manager.ts rebuilds the FormData.
+    body = queuedFormData(init.body);
+  } else if (typeof init?.body === 'string') {
     try {
-      body = JSON.parse(init.body as string);
+      body = JSON.parse(init.body);
     } catch {
       body = init.body;
     }
+  } else if (init?.body) {
+    // Fail loud rather than queue something the replay cannot send.
+    throw new Error('offlineFetch cannot queue this request body offline');
   }
 
   await manager.queueMutation(url, method, body);
