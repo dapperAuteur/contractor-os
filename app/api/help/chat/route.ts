@@ -12,7 +12,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { EmbedRateLimitError, embedQuery } from '@/lib/ai/mistral-embed';
-import { matchHelpArticles } from '@/lib/rag/retrieve';
+import { matchVisibleHelpArticles } from '@/lib/rag/retrieve';
+import { requireAdmin } from '@/lib/auth/require-admin';
 
 function getDb() {
   return createServiceClient(
@@ -49,7 +50,9 @@ export async function POST(request: NextRequest) {
 
   const db = getDb();
 
-  const { question, role } = await request.json();
+  // Only the question comes from the body. Which articles the caller may read is decided below from
+  // the session, never from a `role` the browser sends (bug 01, "Help chat").
+  const { question } = await request.json();
   if (!question?.trim()) {
     return NextResponse.json({ error: 'question is required' }, { status: 400 });
   }
@@ -72,10 +75,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 2. Retrieve top-5 matching articles filtered to contractor app
-  const { matches, degraded } = await matchHelpArticles((fn, args) => db.rpc(fn, args), queryEmbedding, {
+  // 2. Retrieve top-5 matching articles filtered to contractor app. Admin articles only for the
+  //    admin account at aal2 (the same check every admin route uses).
+  const isAdmin = (await requireAdmin()).ok;
+  const { matches, degraded } = await matchVisibleHelpArticles((fn, args) => db.rpc(fn, args), queryEmbedding, {
     app: 'contractor',
-    role: role ?? null,
+    isAdmin,
     count: 5,
   });
   if (degraded) console.warn(`[help-chat] retrieval degraded: ${degraded}`);

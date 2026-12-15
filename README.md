@@ -2,7 +2,7 @@
 
 A contractor management platform for freelance workers and crew coordinators to track jobs, log time, manage invoices, scan documents, and organize work schedules.
 
-Work.WitUS keeps only its own data. CentenarianOS modules (planner, health metrics, recipes, workouts, focus) and Travel are not part of it; travel lives in RideWitUS and the tutorials are the [Work.WitUS guides](https://learn.witus.online/series/work-witus-guides) on Learn.WitUS (plan 18 Phase 1, 2026-11-01).
+Work.WitUS keeps only its own data. CentenarianOS modules (planner, health metrics, recipes, workouts, focus) and Travel are not part of it; travel lives in RideWitUS and the tutorials are the Work.WitUS guides on Learn.WitUS, not public yet (plan 18 Phase 1, 2026-11-01).
 
 ## Features
 
@@ -14,8 +14,8 @@ Work.WitUS keeps only its own data. CentenarianOS modules (planner, health metri
 | **Travel (moved)** | Trips, vehicles, fuel, maintenance and job mileage live in [RideWitUS](https://ride.witus.online/app); the Travel link and each job's Mileage tab explain this and link out (plan 18 Phase 1) |
 | **Equipment & Assets** | Equipment CRUD, valuation history, depreciation tracking, transaction linking, activity links (transactions, invoices, equipment) |
 | **Contacts & Crew** | Contact directory, multiple phones/emails, job role tracking, contact sharing, contractor/job boards, lister mode |
-| **Document Scanner** | Gemini Vision OCR, auto-classification, AI job estimates, offline scanning with IndexedDB |
-| **Tutorials (on Learn.WitUS)** | The Academy left on 2026-09-07; the Work.WitUS tutorials are seven free courses in the [Work.WitUS guides](https://learn.witus.online/series/work-witus-guides) series on Learn.WitUS. `/academy` redirects to the series; Help, the home and lister pages, the dashboard widget and each topic page link to their guide (URLs in `lib/ecosystem/learn-witus.mjs`); the admin content library is read-only |
+| **Document Scanner** | Gemini Vision OCR, auto-classification, AI job estimates; scanning needs a connection, and offline the scanner says so instead of failing |
+| **Tutorials (on Learn.WitUS)** | The Academy left on 2026-09-07; the Work.WitUS tutorials are seven free courses in the "Work.WitUS guides" series on Learn.WitUS. The courses are not public yet, so every guide link is hidden behind `LEARN_WITUS_GUIDES_PUBLIC` in `lib/ecosystem/learn-witus.mjs` and `/academy` goes to the Learn.WitUS home. When `npm run check:learn-guides` shows all eight URLs answering 200, set the flag to `true`: Help, the home and lister pages, the dashboard widget and each topic page then link to their guide and `/academy` to the series. The admin content library is read-only |
 | **Union Hub** | Membership tracking, dues, document storage, contract RAG, union chat |
 | **Blog & Community** | Rich text editor, scheduled publishing, share bars with tracked short links, author profiles |
 | **Marketing** | Switchy.io short links with pixel tracking, email campaigns with audience segmentation, conversion funnels, churn prevention, in-app upgrade banners, feature gating, referral reward tiers |
@@ -266,6 +266,11 @@ visitor cannot complete is worse than none. See [`.env.example`](./.env.example)
    if the IdP is unreachable or refuses, you are still signed out here. It renders only on the
    registered host of a configured client.
 3. **MFA is enforced on the SSO path, exactly as on the others.** See below.
+
+**A verified email is required.** The callback signs in by email: it finds or creates the Supabase
+account that holds the IdP's `email` claim. It refuses, with `/login?error=witus_email_unverified`
+and a plain message, unless the IdP's `email_verified` claim is `true`, so an unconfirmed address
+cannot open the account that holds it (`lib/auth/witus-claims.ts`, bug 01 of 2026-10-05).
 
 **One deployment, two hosts — and only one of them does SSO.** This Vercel project also serves
 `www.badcba.com`, which is not in the IdP's registry: its origin is not on the probe's CORS

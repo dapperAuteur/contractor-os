@@ -12,7 +12,9 @@ import {
 } from '../pricing/prices';
 import { FORM_1099_HELP_SENTENCE } from '../contractor/form-1099';
 
-import { LEARN_WITUS_GUIDES, WORK_WITUS_GUIDES_SERIES_URL } from '../ecosystem/learn-witus.mjs';
+import {
+  LEARN_WITUS_GUIDES, LEARN_WITUS_GUIDES_PUBLIC, LEARN_WITUS_URL, WORK_WITUS_GUIDES_SERIES_URL,
+} from '../ecosystem/learn-witus.mjs';
 
 export interface HelpArticle {
   title: string;
@@ -69,7 +71,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'all',
     title: 'Where are the Work.WitUS tutorials and the Academy?',
-    content: `The Academy (courses, teachers, enrollments) left Work.WitUS on September 7, 2026. The Work.WitUS tutorials are now free courses on Learn.WitUS, the WitUS home for courses, in the series "Work.WitUS guides" (${WORK_WITUS_GUIDES_SERIES_URL}). The seven guides: ${Object.values(LEARN_WITUS_GUIDES).map((g) => `${g.title} (${g.url})`).join('; ')}. Pages such as Finance, Equipment, Data Hub, Settings, Billing and the dashboards link to their guide under the page title. Old /academy links forward to the series page. The in-app Help chat still answers questions about Work.WitUS.`,
+    // No course or series URL while the guides are not public (they would 404); see
+    // LEARN_WITUS_GUIDES_PUBLIC in lib/ecosystem/learn-witus.mjs.
+    content: LEARN_WITUS_GUIDES_PUBLIC
+      ? `The Academy (courses, teachers, enrollments) left Work.WitUS on September 7, 2026. The Work.WitUS tutorials are now free courses on Learn.WitUS, the WitUS home for courses, in the series "Work.WitUS guides" (${WORK_WITUS_GUIDES_SERIES_URL}). The seven guides: ${Object.values(LEARN_WITUS_GUIDES).map((g) => `${g.title} (${g.url})`).join('; ')}. Pages such as Finance, Equipment, Data Hub, Settings, Billing and the dashboards link to their guide under the page title. Old /academy links forward to the series page. The in-app Help chat still answers questions about Work.WitUS.`
+      : `The Academy (courses, teachers, enrollments) left Work.WitUS on September 7, 2026. The Work.WitUS tutorials will be seven free courses on Learn.WitUS (${LEARN_WITUS_URL}), the WitUS home for courses, in a series called "Work.WitUS guides": ${Object.values(LEARN_WITUS_GUIDES).map((g) => g.title).join('; ')}. They are not public yet, so there is no link to them yet; Work.WitUS pages will link each guide once it is. Old /academy links go to the Learn.WitUS home page for now. In the meantime the in-app Help chat answers questions about Work.WitUS.`,
   },
   {
     role: 'all',
@@ -269,7 +275,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'all',
     title: 'How does offline mode work for contractor and lister pages?',
-    content: `Contractor (Work.WitUS) and Lister (CrewOps) pages work offline. When you load any page while connected, data is automatically cached in your browser's IndexedDB. If you lose connectivity, cached data is displayed so you can still browse your jobs, roster, assignments, messages, and other content. Changes you make while offline (creating, editing, deleting) are queued and automatically replayed when your connection returns. Text-based pages are also available offline once loaded. The offline system uses the offlineFetch wrapper around standard fetch calls.`,
+    content: `Contractor (Work.WitUS) and Lister (CrewOps) pages work offline. When you load any page while connected, data is automatically cached in your browser's IndexedDB. If you lose connectivity, cached data is displayed so you can still browse your jobs, roster, assignments, messages, and other content. Changes you make while offline (creating, editing, deleting) are queued and automatically replayed when your connection returns, and so are union document uploads. The document scanner is the exception: scanning needs a connection, and offline it tells you to scan when you're back online. Text-based pages are also available offline once loaded. The offline system uses the offlineFetch wrapper around standard fetch calls.`,
   },
 
   // ─── SAVED CONTACTS ───────────────────────────────────────────────────────
@@ -336,7 +342,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'contractor',
     title: 'How to use the Document Scanner',
-    content: `Go to /dashboard/scan to scan pay stubs, call sheets, receipts, and other documents. Tap the camera icon to take a photo or upload an image/PDF. The scanner uses Gemini Vision AI to extract text and structured data from the document. Scanned data can be imported directly into jobs, invoices, or expenses. You can scan multi-page PDFs and multi-file batches. Scanned documents are stored in your job's document tab.`,
+    content: `Go to /dashboard/scan to scan pay stubs, call sheets, receipts, and other documents. Tap the camera icon to take a photo or upload an image/PDF. The scanner uses Gemini Vision AI to extract text and structured data from the document. Scanned data can be imported directly into jobs, invoices, or expenses. You can scan multi-page PDFs and multi-file batches. Scanned documents are stored in your job's document tab. Scanning needs an internet connection; offline, the scanner says so and your photos stay on your device.`,
   },
   {
     role: 'contractor',
@@ -581,7 +587,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     role: 'all',
     title: 'How to customize dashboard widgets',
-    content: `On the contractor dashboard, click the "Customize" button in the header. A panel shows all available widgets with eye icons to show/hide each one and arrows to reorder them. Available widgets: Job Status, Upcoming Jobs, Recent Time, Invoices Due, Finance Snapshot, Equipment Value, Learn.WitUS. Your widget preferences are saved to your account and persist across sessions. The default shows Job Status, Upcoming Jobs, Recent Time, and Invoices Due.`,
+    content: `On the contractor dashboard, click the "Customize" button in the header. A panel shows all available widgets with eye icons to show/hide each one and arrows to reorder them. Available widgets: Job Status, Upcoming Jobs, Recent Time, Invoices Due, Finance Snapshot, Equipment Value${LEARN_WITUS_GUIDES_PUBLIC ? ', Learn.WitUS' : ''}. Your widget preferences are saved to your account and persist across sessions. The default shows Job Status, Upcoming Jobs, Recent Time, and Invoices Due.`,
   },
   {
     role: 'all',

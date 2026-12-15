@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import { createClient as createServerSupabase } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { trackUsage } from '@/lib/trackUsage';
+import { safeRedirectPath } from '@/lib/auth/safe-redirect';
 
 export async function POST(request: Request) {
   const email = process.env.DEMO_CONTRACTOR_EMAIL;
@@ -22,9 +23,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     if (body.from && typeof body.from === 'string') from = body.from;
-    if (body.redirect && typeof body.redirect === 'string' && body.redirect.startsWith('/')) {
-      redirectPath = body.redirect;
-    }
+    // Same-site paths only: `//evil.com` and `/\evil.com` start with a slash but leave the site.
+    redirectPath = safeRedirectPath(body.redirect) ?? undefined;
   } catch { /* no body — that's fine */ }
 
   // Ensure the demo user's password matches the env var (handles drift)

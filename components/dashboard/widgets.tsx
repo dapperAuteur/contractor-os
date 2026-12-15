@@ -10,7 +10,7 @@ import {
   ArrowRight, Loader2, TrendingUp, CalendarDays,
 } from 'lucide-react';
 import { offlineFetch } from '@/lib/offline/offline-fetch';
-import { LEARN_WITUS_GUIDES, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
+import { LEARN_WITUS_GUIDES, LEARN_WITUS_GUIDES_PUBLIC, WORK_WITUS_GUIDES_SERIES_URL } from '@/lib/ecosystem/learn-witus.mjs';
 
 // ─── Widget Registry ────────────────────────────────────────────────────────
 
@@ -29,7 +29,11 @@ export const WIDGET_REGISTRY: WidgetDef[] = [
   { id: 'recent-time', label: 'Recent Time', description: 'Hours logged this week', icon: Clock, component: RecentTimeWidget },
   { id: 'finance-snapshot', label: 'Finance', description: 'Account balances and recent transactions', icon: DollarSign, component: FinanceSnapshotWidget, paid: true },
   { id: 'equipment-value', label: 'Equipment', description: 'Total equipment value', icon: Wrench, component: EquipmentValueWidget, paid: true },
-  { id: 'academy-progress', label: 'Learn.WitUS', description: 'The Work.WitUS guides on Learn.WitUS', icon: GraduationCap, component: LearnWidget },
+  // Left out while the guides are not public (their links would 404). A saved layout keeps the
+  // id; the dashboard skips ids it cannot find, and the widget comes back when the flag is true.
+  ...(LEARN_WITUS_GUIDES_PUBLIC
+    ? [{ id: 'academy-progress', label: 'Learn.WitUS', description: 'The Work.WitUS guides on Learn.WitUS', icon: GraduationCap, component: LearnWidget }]
+    : []),
   { id: 'invoices-due', label: 'Invoices Due', description: 'Unpaid and overdue invoices', icon: FileText, component: InvoicesDueWidget },
 ];
 

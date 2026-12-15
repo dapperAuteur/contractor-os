@@ -52,6 +52,9 @@ const STATUS_STYLES: Record<string, { icon: typeof CheckCircle; color: string }>
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30';
 const labelClass = 'block text-xs font-medium text-slate-500 mb-1';
 
+const OFFLINE_SAVED_NOTE =
+  "You're offline. Your file is saved on this device and will upload when you're back online.";
+
 export default function UnionDocumentsPage() {
   const [docs, setDocs] = useState<UnionDoc[]>([]);
   const [shared, setShared] = useState<UnionDoc[]>([]);
@@ -77,6 +80,10 @@ export default function UnionDocumentsPage() {
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [replaceError, setReplaceError] = useState('');
+
+  // A file upload made offline is queued (lib/offline) and sent when the connection returns; say so,
+  // because the list (served from cache) cannot show it yet. Also where a failed submit is reported.
+  const [notice, setNotice] = useState('');
   const replaceFileRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -111,6 +118,10 @@ export default function UnionDocumentsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  function noteIfQueued(res: Response) {
+    setNotice(res.headers.get('X-Offline-Queued') === 'true' ? OFFLINE_SAVED_NOTE : '');
+  }
+
   async function uploadDoc() {
     if (!selectedFile || !form.name.trim()) return;
     setUploading(true);
@@ -123,17 +134,23 @@ export default function UnionDocumentsPage() {
     fd.append('is_shared', String(form.is_shared));
     if (form.union_local.trim()) fd.append('union_local', form.union_local.trim());
 
-    const res = await offlineFetch('/api/contractor/union/documents', { method: 'POST', body: fd });
-    setUploading(false);
-
-    if (res.ok) {
-      setShowUpload(false);
-      setForm({ name: '', union_local: '', doc_type: 'contract', is_shared: false });
-      setSelectedFile(null);
-      load();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setUploadError(data.error ?? 'Upload failed. Please try again.');
+    // try/finally: a rejected request used to leave the button spinning for good (bug 2026-12-03).
+    try {
+      const res = await offlineFetch('/api/contractor/union/documents', { method: 'POST', body: fd });
+      if (res.ok) {
+        noteIfQueued(res);
+        setShowUpload(false);
+        setForm({ name: '', union_local: '', doc_type: 'contract', is_shared: false });
+        setSelectedFile(null);
+        load();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setUploadError(data.error ?? 'Upload failed. Please try again.');
+      }
+    } catch {
+      setUploadError('Upload failed. Please try again.');
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -177,16 +194,21 @@ export default function UnionDocumentsPage() {
     const fd = new FormData();
     fd.append('file', replaceFile);
 
-    const res = await offlineFetch(`/api/contractor/union/documents/${replacingId}/replace`, { method: 'POST', body: fd });
-    setReplacing(false);
-
-    if (res.ok) {
-      setReplacingId(null);
-      setReplaceFile(null);
-      load();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setReplaceError(data.error ?? 'Replacement failed. Please try again.');
+    try {
+      const res = await offlineFetch(`/api/contractor/union/documents/${replacingId}/replace`, { method: 'POST', body: fd });
+      if (res.ok) {
+        noteIfQueued(res);
+        setReplacingId(null);
+        setReplaceFile(null);
+        load();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setReplaceError(data.error ?? 'Replacement failed. Please try again.');
+      }
+    } catch {
+      setReplaceError('Replacement failed. Please try again.');
+    } finally {
+      setReplacing(false);
     }
   }
 
@@ -200,14 +222,20 @@ export default function UnionDocumentsPage() {
     if (submitForm.description.trim()) fd.append('description', submitForm.description.trim());
     if (submitForm.coverage_dates.trim()) fd.append('coverage_dates', submitForm.coverage_dates.trim());
 
-    const res = await offlineFetch('/api/contractor/union/submissions', { method: 'POST', body: fd });
-    setSubmitting(false);
-    if (res.ok) {
-      setShowSubmit(false);
-      setSubmitForm({ union_local: '', doc_type: 'contract', description: '', coverage_dates: '' });
-      setSubmitFile(null);
-      setTab('submissions');
-      load();
+    try {
+      const res = await offlineFetch('/api/contractor/union/submissions', { method: 'POST', body: fd });
+      if (res.ok) {
+        noteIfQueued(res);
+        setShowSubmit(false);
+        setSubmitForm({ union_local: '', doc_type: 'contract', description: '', coverage_dates: '' });
+        setSubmitFile(null);
+        setTab('submissions');
+        load();
+      }
+    } catch {
+      setNotice('Submit failed. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -246,6 +274,12 @@ export default function UnionDocumentsPage() {
           </button>
         </div>
       </div>
+
+      {notice && (
+        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700" role="status">
+          {notice}
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Document views">
